@@ -1,0 +1,1 @@
+import{S as c}from"./C0OZxIIF.js";let h=0;function u(){const{subscribe:s,update:e}=c([]);return{subscribe:s,show(t,i="ok",a=4e3){const r=h++;e(o=>[...o,{message:t,type:i,id:r}]),setTimeout(()=>{e(o=>o.filter(n=>n.id!==r))},a)},ok(t){this.show(t,"ok")},error(t){this.show(t,"error",6e3)}}}const w=u();export{w as t};

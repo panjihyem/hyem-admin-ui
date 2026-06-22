@@ -1,0 +1,66 @@
+{
+	"/": [
+		"src/routes/+layout.ts",
+		"src/routes/+layout.ts"
+	],
+	"/agents": [
+		"src/routes/+layout.ts"
+	],
+	"/audit": [
+		"src/routes/+layout.ts"
+	],
+	"/chat": [
+		"src/routes/+layout.ts"
+	],
+	"/costs": [
+		"src/routes/+layout.ts"
+	],
+	"/dashboard": [
+		"src/routes/+layout.ts"
+	],
+	"/graph": [
+		"src/routes/+layout.ts"
+	],
+	"/health": [
+		"src/routes/+layout.ts"
+	],
+	"/integrations": [
+		"src/routes/+layout.ts"
+	],
+	"/login": [
+		"src/routes/+layout.ts"
+	],
+	"/logs": [
+		"src/routes/+layout.ts"
+	],
+	"/mcp": [
+		"src/routes/+layout.ts"
+	],
+	"/performance": [
+		"src/routes/+layout.ts"
+	],
+	"/plugins": [
+		"src/routes/+layout.ts"
+	],
+	"/providers": [
+		"src/routes/+layout.ts"
+	],
+	"/routing": [
+		"src/routes/+layout.ts"
+	],
+	"/security": [
+		"src/routes/+layout.ts"
+	],
+	"/skills": [
+		"src/routes/+layout.ts"
+	],
+	"/tools": [
+		"src/routes/+layout.ts"
+	],
+	"/trace": [
+		"src/routes/+layout.ts"
+	],
+	"/workflows": [
+		"src/routes/+layout.ts"
+	]
+}

@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en" class="h-full">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<link rel="icon" href="data:," />
+		<script>
+			(function() {
+				var t = localStorage.getItem('hyemai_theme') ||
+					(matchMedia('(prefers-color-scheme:light)').matches ? 'light' : 'dark');
+				document.documentElement.dataset.theme = t;
+			})();
+		</script>
+		%sveltekit.head%
+	</head>
+	<body class="h-full" data-sveltekit-preload-data="hover">
+		%sveltekit.body%
+	</body>
+</html>

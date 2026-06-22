@@ -1,0 +1,139 @@
+@import 'tailwindcss';
+
+/* ── Design Tokens ─────────────────────────────────────────────────────────── */
+
+@layer base {
+	:root {
+		/* Surface colors (dark default) */
+		--color-bg-base: #0a0a0a;
+		--color-bg-primary: #111111;
+		--color-bg-secondary: #1a1a1a;
+		--color-bg-tertiary: #222222;
+		--color-bg-hover: #2a2a2a;
+
+		/* Border */
+		--color-border: #2a2a2a;
+		--color-border-focus: #3b82f6;
+
+		/* Text */
+		--color-text-primary: #f1f1f1;
+		--color-text-secondary: #a1a1a1;
+		--color-text-muted: #666666;
+
+		/* Status */
+		--color-success: #22c55e;
+		--color-error: #ef4444;
+		--color-warning: #f59e0b;
+		--color-info: #3b82f6;
+
+		/* Brand */
+		--color-accent: #3b82f6;
+		--color-accent-hover: #2563eb;
+
+		/* Inverted */
+		--color-bg-invert: #f1f1f1;
+		--color-text-invert: #0a0a0a;
+
+		/* Spacing scale (rem) */
+		--space-xs: 0.25rem;
+		--space-sm: 0.5rem;
+		--space-md: 1rem;
+		--space-lg: 1.5rem;
+		--space-xl: 2rem;
+		--space-2xl: 3rem;
+
+		/* Border radius */
+		--radius-sm: 0.375rem;
+		--radius-md: 0.5rem;
+		--radius-lg: 0.75rem;
+		--radius-xl: 1rem;
+
+		/* Transitions */
+		--transition-fast: 150ms ease;
+		--transition-normal: 200ms ease;
+	}
+
+	[data-theme="light"] {
+		--color-bg-base: #ffffff;
+		--color-bg-primary: #f9fafb;
+		--color-bg-secondary: #f3f4f6;
+		--color-bg-tertiary: #e5e7eb;
+		--color-bg-hover: #d1d5db;
+
+		--color-border: #d1d5db;
+		--color-border-focus: #3b82f6;
+
+		--color-text-primary: #111827;
+		--color-text-secondary: #4b5563;
+		--color-text-muted: #9ca3af;
+
+		--color-success: #16a34a;
+		--color-error: #dc2626;
+		--color-warning: #d97706;
+		--color-info: #2563eb;
+
+		--color-accent: #2563eb;
+		--color-accent-hover: #1d4ed8;
+
+		--color-bg-invert: #111827;
+		--color-text-invert: #f9fafb;
+	}
+
+	body {
+		background: var(--color-bg-base);
+		color: var(--color-text-primary);
+		transition: background-color 0.2s ease, color 0.2s ease;
+	}
+}
+
+/* ── Animations ────────────────────────────────────────────────────────────── */
+
+@keyframes pulse-dot {
+	0%, 100% { opacity: 1; }
+	50% { opacity: 0.4; }
+}
+.pulse-dot { animation: pulse-dot 2s ease-in-out infinite; }
+
+@keyframes fade-in {
+	from { opacity: 0; transform: translateY(-4px); }
+	to { opacity: 1; transform: translateY(0); }
+}
+.fade-in { animation: fade-in 0.3s ease-in; }
+
+@keyframes spin {
+	to { transform: rotate(360deg); }
+}
+.animate-spin { animation: spin 1s linear infinite; }
+
+/* ── Theme-aware utility classes ───────────────────────────────────────────── */
+
+@layer utilities {
+	/* Surfaces */
+	.surface-base { background: var(--color-bg-base); }
+	.surface-primary { background: var(--color-bg-primary); }
+	.surface-secondary { background: var(--color-bg-secondary); }
+	.surface-tertiary { background: var(--color-bg-tertiary); }
+	.surface-hover { background: var(--color-bg-hover); }
+
+	/* Text */
+	.t-primary { color: var(--color-text-primary); }
+	.t-secondary { color: var(--color-text-secondary); }
+	.t-muted { color: var(--color-text-muted); }
+
+	/* Borders */
+	.border-theme { border-color: var(--color-border); }
+	.border-focus { border-color: var(--color-border-focus); }
+}
+
+/* Card */
+.card {
+	background: var(--color-bg-secondary);
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-lg);
+	padding: var(--space-lg);
+}
+
+.card-hover:hover {
+	border-color: var(--color-border-focus);
+	transition: border-color var(--transition-normal);
+}
