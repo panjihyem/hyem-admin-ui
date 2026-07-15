@@ -5,6 +5,7 @@ import { M as Modal } from "../../../chunks/Modal.js";
 import { S as Skeleton } from "../../../chunks/Skeleton.js";
 import { H as Handle, S as SvelteFlow, B as Background, C as Controls, M as Minimap } from "../../../chunks/style.js";
 import { Position } from "@xyflow/system";
+import "clsx";
 import { T as Tabs } from "../../../chunks/Tabs.js";
 import { S as StatCard } from "../../../chunks/StatCard.js";
 import { E as EmptyState } from "../../../chunks/EmptyState.js";
@@ -145,14 +146,14 @@ function AgentCanvas($$renderer, $$props) {
     const REPARENT_PROXIMITY = 80;
     let { nodes = void 0, edges = void 0, onnodeclick, onreparent } = $$props;
     const nodeTypes = { agentNode: AgentNode };
-    function handleNodeDragStop(_event, node) {
-      if (!onreparent || node.data.level !== 2) return;
+    function handleNodeDragStop({ targetNode }) {
+      if (!onreparent || !targetNode || targetNode.data.level !== 2) return;
       const leads = nodes.filter((n) => n.data.level === 1);
       let closestLead = null;
       let closestDist = Infinity;
       for (const lead of leads) {
-        const dx = node.position.x - lead.position.x;
-        const dy = node.position.y - lead.position.y;
+        const dx = targetNode.position.x - lead.position.x;
+        const dy = targetNode.position.y - lead.position.y;
         const dist = Math.sqrt(dx * dx + dy * dy);
         if (dist < closestDist) {
           closestDist = dist;
@@ -160,9 +161,9 @@ function AgentCanvas($$renderer, $$props) {
         }
       }
       if (!closestLead || closestDist > REPARENT_PROXIMITY) return;
-      const alreadyParented = edges.some((e) => e.source === closestLead.id && e.target === node.id);
+      const alreadyParented = edges.some((e) => e.source === closestLead.id && e.target === targetNode.id);
       if (alreadyParented) return;
-      onreparent(node.id, closestLead.id);
+      onreparent(targetNode.id, closestLead.id);
     }
     let $$settled = true;
     let $$inner_renderer;
@@ -211,6 +212,227 @@ function AgentCanvas($$renderer, $$props) {
     bind_props($$props, { nodes, edges });
   });
 }
+function AgentConfigForm($$renderer, $$props) {
+  $$renderer.component(($$renderer2) => {
+    let { agent, options, activeTab, onupdate } = $$props;
+    let role = "";
+    let description = "";
+    let level = 1;
+    let model = "";
+    let provider = "";
+    let fallbackModel = "";
+    let systemPrompt = "";
+    let userPromptTemplate = "";
+    let maxTokens = 4096;
+    let timeoutS = 60;
+    if (activeTab === "general") {
+      $$renderer2.push("<!--[0-->");
+      $$renderer2.push(`<div><label class="text-xs t-muted block mb-1">ID</label> <input type="text"${attr("value", agent.id)} disabled="" class="w-full surface-secondary border border-theme rounded-lg px-2 py-1.5 text-xs t-muted opacity-60"/></div> <div><label class="text-xs t-muted block mb-1">Role</label> <input type="text"${attr("value", role)} class="w-full surface-secondary border border-theme rounded-lg px-2 py-1.5 text-xs t-primary"/></div> <div><label class="text-xs t-muted block mb-1">Description</label> <textarea${attr("rows", 2)} class="w-full surface-secondary border border-theme rounded-lg px-2 py-1.5 text-xs t-primary resize-y">`);
+      const $$body = escape_html(description);
+      if ($$body) {
+        $$renderer2.push(`${$$body}`);
+      }
+      $$renderer2.push(`</textarea></div> <div><label class="text-xs t-muted block mb-1">Level</label> `);
+      $$renderer2.select(
+        {
+          value: level,
+          onchange: () => onupdate(agent.id, { level }),
+          class: "w-full surface-secondary border border-theme rounded-lg px-2 py-1.5 text-xs t-primary"
+        },
+        ($$renderer3) => {
+          $$renderer3.option({ value: 1 }, ($$renderer4) => {
+            $$renderer4.push(`1 — Team Lead`);
+          });
+          $$renderer3.option({ value: 2 }, ($$renderer4) => {
+            $$renderer4.push(`2 — Specialist`);
+          });
+        }
+      );
+      $$renderer2.push(`</div> `);
+      if (agent.level === 1) {
+        $$renderer2.push("<!--[0-->");
+        $$renderer2.push(`<div><label class="text-xs t-muted block mb-1">Can Spawn</label> <div class="text-xs t-secondary space-y-0.5"><!--[-->`);
+        const each_array = ensure_array_like(agent.can_spawn);
+        for (let $$index = 0, $$length = each_array.length; $$index < $$length; $$index++) {
+          let child = each_array[$$index];
+          $$renderer2.push(`<span class="inline-block surface-secondary px-2 py-0.5 rounded mr-1">${escape_html(child)}</span>`);
+        }
+        $$renderer2.push(`<!--]--> `);
+        if (agent.can_spawn.length === 0) {
+          $$renderer2.push("<!--[0-->");
+          $$renderer2.push(`<span class="t-muted">No sub-agents</span>`);
+        } else {
+          $$renderer2.push("<!--[-1-->");
+        }
+        $$renderer2.push(`<!--]--></div></div>`);
+      } else {
+        $$renderer2.push("<!--[-1-->");
+      }
+      $$renderer2.push(`<!--]-->`);
+    } else if (activeTab === "model") {
+      $$renderer2.push("<!--[1-->");
+      $$renderer2.push(`<div><label class="text-xs t-muted block mb-1">Model</label> `);
+      $$renderer2.select(
+        {
+          value: model,
+          onchange: () => {
+            const m = options?.models.find((m2) => m2.id === model);
+            provider = m?.provider ?? provider;
+            onupdate(agent.id, { model, provider });
+          },
+          class: "w-full surface-secondary border border-theme rounded-lg px-2 py-1.5 text-xs t-primary"
+        },
+        ($$renderer3) => {
+          if (options?.models.length) {
+            $$renderer3.push("<!--[0-->");
+            $$renderer3.push(`<!--[-->`);
+            const each_array_1 = ensure_array_like(options.models);
+            for (let $$index_1 = 0, $$length = each_array_1.length; $$index_1 < $$length; $$index_1++) {
+              let m = each_array_1[$$index_1];
+              $$renderer3.option({ value: m.id }, ($$renderer4) => {
+                $$renderer4.push(`${escape_html(m.id)} (${escape_html(m.provider)})`);
+              });
+            }
+            $$renderer3.push(`<!--]-->`);
+          } else {
+            $$renderer3.push("<!--[-1-->");
+            $$renderer3.option({ value: agent.model }, ($$renderer4) => {
+              $$renderer4.push(`${escape_html(agent.model)}`);
+            });
+          }
+          $$renderer3.push(`<!--]-->`);
+        }
+      );
+      $$renderer2.push(`</div> <div><label class="text-xs t-muted block mb-1">Provider</label> <input type="text"${attr("value", provider)} disabled="" class="w-full surface-secondary border border-theme rounded-lg px-2 py-1.5 text-xs t-muted opacity-60"/></div> <div><label class="text-xs t-muted block mb-1">Fallback Model</label> `);
+      $$renderer2.select(
+        {
+          value: fallbackModel,
+          onchange: () => {
+            {
+              onupdate(agent.id, { fallback_model: void 0, fallback_provider: void 0 });
+            }
+          },
+          class: "w-full surface-secondary border border-theme rounded-lg px-2 py-1.5 text-xs t-primary"
+        },
+        ($$renderer3) => {
+          $$renderer3.option({ value: "" }, ($$renderer4) => {
+            $$renderer4.push(`None (no fallback)`);
+          });
+          if (options?.models.length) {
+            $$renderer3.push("<!--[0-->");
+            $$renderer3.push(`<!--[-->`);
+            const each_array_2 = ensure_array_like(options.models);
+            for (let $$index_2 = 0, $$length = each_array_2.length; $$index_2 < $$length; $$index_2++) {
+              let m = each_array_2[$$index_2];
+              $$renderer3.option({ value: m.id }, ($$renderer4) => {
+                $$renderer4.push(`${escape_html(m.id)} (${escape_html(m.provider)})`);
+              });
+            }
+            $$renderer3.push(`<!--]-->`);
+          } else {
+            $$renderer3.push("<!--[-1-->");
+          }
+          $$renderer3.push(`<!--]-->`);
+        }
+      );
+      $$renderer2.push(`</div> `);
+      {
+        $$renderer2.push("<!--[-1-->");
+      }
+      $$renderer2.push(`<!--]--> <div><label class="text-xs t-muted block mb-1">System Prompt</label> <textarea${attr("rows", 4)} placeholder="Custom system prompt for this agent..." class="w-full surface-secondary border border-theme rounded-lg px-2 py-1.5 text-xs t-primary font-mono resize-y">`);
+      const $$body_1 = escape_html(systemPrompt);
+      if ($$body_1) {
+        $$renderer2.push(`${$$body_1}`);
+      }
+      $$renderer2.push(`</textarea></div> <div><label class="text-xs t-muted block mb-1">User Prompt Template</label> <textarea${attr("rows", 3)} placeholder="Use {query} for user input..." class="w-full surface-secondary border border-theme rounded-lg px-2 py-1.5 text-xs t-primary font-mono resize-y">`);
+      const $$body_2 = escape_html(userPromptTemplate);
+      if ($$body_2) {
+        $$renderer2.push(`${$$body_2}`);
+      }
+      $$renderer2.push(`</textarea></div>`);
+    } else if (activeTab === "tools") {
+      $$renderer2.push("<!--[2-->");
+      $$renderer2.push(`<div><label class="text-xs t-muted block mb-1">Tools Enabled</label> <button${attr_class(`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${"bg-gray-600"}`)}><span${attr_class(`inline-block h-3.5 w-3.5 rounded-full bg-white transition-transform ${"translate-x-0.5"}`)}></span></button></div> `);
+      {
+        $$renderer2.push("<!--[-1-->");
+      }
+      $$renderer2.push(`<!--]--> `);
+      if (options) {
+        $$renderer2.push("<!--[0-->");
+        $$renderer2.push(`<div><label class="text-xs t-muted block mb-1">Skills (${escape_html(agent.skills?.length ?? 0)})</label> <div class="max-h-40 overflow-y-auto space-y-1"><!--[-->`);
+        const each_array_4 = ensure_array_like(options.skills);
+        for (let $$index_4 = 0, $$length = each_array_4.length; $$index_4 < $$length; $$index_4++) {
+          let skill = each_array_4[$$index_4];
+          $$renderer2.push(`<label class="flex items-start gap-2 text-xs t-secondary cursor-pointer"><input type="checkbox"${attr("checked", agent.skills?.includes(skill.name), true)} class="rounded mt-0.5"/> <span>${escape_html(skill.name)} `);
+          if (skill.description) {
+            $$renderer2.push("<!--[0-->");
+            $$renderer2.push(`<span class="block text-[10px] t-muted leading-tight">${escape_html(skill.description)}</span>`);
+          } else {
+            $$renderer2.push("<!--[-1-->");
+          }
+          $$renderer2.push(`<!--]--></span></label>`);
+        }
+        $$renderer2.push(`<!--]--> `);
+        if (options.skills.length === 0) {
+          $$renderer2.push("<!--[0-->");
+          $$renderer2.push(`<span class="text-xs t-muted">No skills available</span>`);
+        } else {
+          $$renderer2.push("<!--[-1-->");
+        }
+        $$renderer2.push(`<!--]--></div></div> <div><label class="text-xs t-muted block mb-1">MCP Servers (${escape_html(agent.mcp_servers?.length ?? 0)})</label> <div class="space-y-0.5"><!--[-->`);
+        const each_array_5 = ensure_array_like(options.mcp_servers);
+        for (let $$index_5 = 0, $$length = each_array_5.length; $$index_5 < $$length; $$index_5++) {
+          let server = each_array_5[$$index_5];
+          $$renderer2.push(`<label class="flex items-center gap-2 text-xs t-secondary cursor-pointer"><input type="checkbox"${attr("checked", agent.mcp_servers?.includes(server), true)} class="rounded"/> ${escape_html(server)}</label>`);
+        }
+        $$renderer2.push(`<!--]--> `);
+        if (options.mcp_servers.length === 0) {
+          $$renderer2.push("<!--[0-->");
+          $$renderer2.push(`<span class="text-xs t-muted">No MCP servers configured</span>`);
+        } else {
+          $$renderer2.push("<!--[-1-->");
+        }
+        $$renderer2.push(`<!--]--></div></div>`);
+      } else {
+        $$renderer2.push("<!--[-1-->");
+      }
+      $$renderer2.push(`<!--]-->`);
+    } else if (activeTab === "advanced") {
+      $$renderer2.push("<!--[3-->");
+      $$renderer2.push(`<div><label class="text-xs t-muted block mb-1">HITL — Require Approval</label> <button${attr_class(`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${"bg-gray-600"}`)}><span${attr_class(`inline-block h-3.5 w-3.5 rounded-full bg-white transition-transform ${"translate-x-0.5"}`)}></span></button> <p class="text-[10px] t-muted mt-1">Pause execution for human approval before this agent runs</p></div> `);
+      if (options) {
+        $$renderer2.push("<!--[0-->");
+        $$renderer2.push(`<div><label class="text-xs t-muted block mb-1">Output Channels (${escape_html(agent.output_channels?.length ?? 0)})</label> <div class="space-y-0.5"><!--[-->`);
+        const each_array_6 = ensure_array_like(options.channels);
+        for (let $$index_6 = 0, $$length = each_array_6.length; $$index_6 < $$length; $$index_6++) {
+          let channel = each_array_6[$$index_6];
+          $$renderer2.push(`<label class="flex items-center gap-2 text-xs t-secondary cursor-pointer"><input type="checkbox"${attr("checked", agent.output_channels?.includes(channel), true)} class="rounded"/> ${escape_html(channel)}</label>`);
+        }
+        $$renderer2.push(`<!--]--> `);
+        if (options.channels.length === 0) {
+          $$renderer2.push("<!--[0-->");
+          $$renderer2.push(`<span class="text-xs t-muted">No channels configured</span>`);
+        } else {
+          $$renderer2.push("<!--[-1-->");
+        }
+        $$renderer2.push(`<!--]--></div></div>`);
+      } else {
+        $$renderer2.push("<!--[-1-->");
+      }
+      $$renderer2.push(`<!--]--> <div><label class="text-xs t-muted block mb-1">Max Tokens</label> <input type="number"${attr("value", maxTokens)}${attr("min", 256)}${attr("max", 32768)} class="w-full surface-secondary border border-theme rounded-lg px-2 py-1.5 text-xs t-primary"/></div> <div><label class="text-xs t-muted block mb-1">Timeout (seconds)</label> <input type="number"${attr("value", timeoutS)}${attr("min", 10)}${attr("max", 600)} class="w-full surface-secondary border border-theme rounded-lg px-2 py-1.5 text-xs t-primary"/></div> <div class="pt-3 border-t border-theme"><button class="w-full bg-red-900/40 hover:bg-red-900/60 text-red-400 text-xs py-2 rounded-lg transition">Delete Agent</button></div>`);
+    } else if (activeTab === "stats") {
+      $$renderer2.push("<!--[4-->");
+      {
+        $$renderer2.push("<!--[-1-->");
+        $$renderer2.push(`<div class="text-xs t-muted text-center py-8">No stats available yet</div>`);
+      }
+      $$renderer2.push(`<!--]-->`);
+    } else {
+      $$renderer2.push("<!--[-1-->");
+    }
+    $$renderer2.push(`<!--]-->`);
+  });
+}
 function AgentConfigPanel($$renderer, $$props) {
   $$renderer.component(($$renderer2) => {
     let { agent, options, onupdate } = $$props;
@@ -222,20 +444,10 @@ function AgentConfigPanel($$renderer, $$props) {
       { key: "advanced", label: "Advanced" },
       { key: "stats", label: "Stats" }
     ];
-    let role = "";
-    let description = "";
-    let level = 1;
-    let model = "";
-    let provider = "";
-    let fallbackModel = "";
-    let systemPrompt = "";
-    let userPromptTemplate = "";
-    let maxTokens = 4096;
-    let timeoutS = 60;
     let $$settled = true;
     let $$inner_renderer;
     function $$render_inner($$renderer3) {
-      $$renderer3.push(`<aside class="w-80 border-l border-theme surface-base flex flex-col overflow-hidden flex-shrink-0"><div class="flex items-center justify-between p-3 border-b border-theme"><div><h3 class="text-sm font-semibold t-primary">${escape_html(agent.id)}</h3> <span class="text-[10px] t-muted">${escape_html(agent.level === 1 ? "Team Lead" : "Specialist")}</span></div> <div class="flex items-center gap-2"><button class="text-[10px] bg-blue-600/20 hover:bg-blue-600/40 text-blue-400 px-2 py-1 rounded transition">Test</button> <button class="t-muted hover:t-primary text-lg transition">×</button></div></div> <div class="px-3 pt-3">`);
+      $$renderer3.push(`<aside class="w-80 border-l border-theme surface-base flex flex-col overflow-hidden flex-shrink-0"><div class="flex items-center justify-between p-3 border-b border-theme"><div><h3 class="text-sm font-semibold t-primary">${escape_html(agent.id)}</h3> <span class="text-[10px] t-muted">${escape_html(agent.level === 1 ? "Team Lead" : "Specialist")}</span></div> <div class="flex items-center gap-2"><button class="text-[10px] bg-purple-600/20 hover:bg-purple-600/40 text-purple-400 px-2 py-1 rounded transition">Clone</button> <button class="text-[10px] bg-blue-600/20 hover:bg-blue-600/40 text-blue-400 px-2 py-1 rounded transition">Test</button> <button class="t-muted hover:t-primary text-lg transition">×</button></div></div> <div class="px-3 pt-3">`);
       Tabs($$renderer3, {
         tabs,
         get active() {
@@ -247,169 +459,8 @@ function AgentConfigPanel($$renderer, $$props) {
         }
       });
       $$renderer3.push(`<!----></div> <div class="flex-1 overflow-y-auto p-3 space-y-3">`);
-      if (activeTab === "general") {
-        $$renderer3.push("<!--[0-->");
-        $$renderer3.push(`<div><label class="text-xs t-muted block mb-1">ID</label> <input type="text"${attr("value", agent.id)} disabled="" class="w-full surface-secondary border border-theme rounded-lg px-2 py-1.5 text-xs t-muted opacity-60"/></div> <div><label class="text-xs t-muted block mb-1">Role</label> <input type="text"${attr("value", role)} class="w-full surface-secondary border border-theme rounded-lg px-2 py-1.5 text-xs t-primary"/></div> <div><label class="text-xs t-muted block mb-1">Description</label> <textarea${attr("rows", 2)} class="w-full surface-secondary border border-theme rounded-lg px-2 py-1.5 text-xs t-primary resize-y">`);
-        const $$body = escape_html(description);
-        if ($$body) {
-          $$renderer3.push(`${$$body}`);
-        }
-        $$renderer3.push(`</textarea></div> <div><label class="text-xs t-muted block mb-1">Level</label> `);
-        $$renderer3.select(
-          {
-            value: level,
-            onchange: () => onupdate(agent.id, { level }),
-            class: "w-full surface-secondary border border-theme rounded-lg px-2 py-1.5 text-xs t-primary"
-          },
-          ($$renderer4) => {
-            $$renderer4.option({ value: 1 }, ($$renderer5) => {
-              $$renderer5.push(`1 — Team Lead`);
-            });
-            $$renderer4.option({ value: 2 }, ($$renderer5) => {
-              $$renderer5.push(`2 — Specialist`);
-            });
-          }
-        );
-        $$renderer3.push(`</div> `);
-        if (agent.level === 1) {
-          $$renderer3.push("<!--[0-->");
-          $$renderer3.push(`<div><label class="text-xs t-muted block mb-1">Can Spawn</label> <div class="text-xs t-secondary space-y-0.5"><!--[-->`);
-          const each_array = ensure_array_like(agent.can_spawn);
-          for (let $$index = 0, $$length = each_array.length; $$index < $$length; $$index++) {
-            let child = each_array[$$index];
-            $$renderer3.push(`<span class="inline-block surface-secondary px-2 py-0.5 rounded mr-1">${escape_html(child)}</span>`);
-          }
-          $$renderer3.push(`<!--]--> `);
-          if (agent.can_spawn.length === 0) {
-            $$renderer3.push("<!--[0-->");
-            $$renderer3.push(`<span class="t-muted">No sub-agents</span>`);
-          } else {
-            $$renderer3.push("<!--[-1-->");
-          }
-          $$renderer3.push(`<!--]--></div></div>`);
-        } else {
-          $$renderer3.push("<!--[-1-->");
-        }
-        $$renderer3.push(`<!--]-->`);
-      } else if (activeTab === "model") {
-        $$renderer3.push("<!--[1-->");
-        $$renderer3.push(`<div><label class="text-xs t-muted block mb-1">Model</label> `);
-        $$renderer3.select(
-          {
-            value: model,
-            onchange: () => {
-              const m = options?.models.find((m2) => m2.id === model);
-              provider = m?.provider ?? provider;
-              onupdate(agent.id, { model, provider });
-            },
-            class: "w-full surface-secondary border border-theme rounded-lg px-2 py-1.5 text-xs t-primary"
-          },
-          ($$renderer4) => {
-            if (options?.models.length) {
-              $$renderer4.push("<!--[0-->");
-              $$renderer4.push(`<!--[-->`);
-              const each_array_1 = ensure_array_like(options.models);
-              for (let $$index_1 = 0, $$length = each_array_1.length; $$index_1 < $$length; $$index_1++) {
-                let m = each_array_1[$$index_1];
-                $$renderer4.option({ value: m.id }, ($$renderer5) => {
-                  $$renderer5.push(`${escape_html(m.id)} (${escape_html(m.provider)})`);
-                });
-              }
-              $$renderer4.push(`<!--]-->`);
-            } else {
-              $$renderer4.push("<!--[-1-->");
-              $$renderer4.option({ value: agent.model }, ($$renderer5) => {
-                $$renderer5.push(`${escape_html(agent.model)}`);
-              });
-            }
-            $$renderer4.push(`<!--]-->`);
-          }
-        );
-        $$renderer3.push(`</div> <div><label class="text-xs t-muted block mb-1">Provider</label> <input type="text"${attr("value", provider)} disabled="" class="w-full surface-secondary border border-theme rounded-lg px-2 py-1.5 text-xs t-muted opacity-60"/></div> <div><label class="text-xs t-muted block mb-1">Fallback Model</label> <input type="text"${attr("value", fallbackModel)} placeholder="Optional" class="w-full surface-secondary border border-theme rounded-lg px-2 py-1.5 text-xs t-primary"/></div> <div><label class="text-xs t-muted block mb-1">System Prompt</label> <textarea${attr("rows", 4)} placeholder="Custom system prompt for this agent..." class="w-full surface-secondary border border-theme rounded-lg px-2 py-1.5 text-xs t-primary font-mono resize-y">`);
-        const $$body_1 = escape_html(systemPrompt);
-        if ($$body_1) {
-          $$renderer3.push(`${$$body_1}`);
-        }
-        $$renderer3.push(`</textarea></div> <div><label class="text-xs t-muted block mb-1">User Prompt Template</label> <textarea${attr("rows", 3)} placeholder="Use {query} for user input..." class="w-full surface-secondary border border-theme rounded-lg px-2 py-1.5 text-xs t-primary font-mono resize-y">`);
-        const $$body_2 = escape_html(userPromptTemplate);
-        if ($$body_2) {
-          $$renderer3.push(`${$$body_2}`);
-        }
-        $$renderer3.push(`</textarea></div>`);
-      } else if (activeTab === "tools") {
-        $$renderer3.push("<!--[2-->");
-        $$renderer3.push(`<div><label class="text-xs t-muted block mb-1">Tools Enabled</label> <button${attr_class(`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${"bg-gray-600"}`)}><span${attr_class(`inline-block h-3.5 w-3.5 rounded-full bg-white transition-transform ${"translate-x-0.5"}`)}></span></button></div> `);
-        {
-          $$renderer3.push("<!--[-1-->");
-        }
-        $$renderer3.push(`<!--]--> `);
-        if (options) {
-          $$renderer3.push("<!--[0-->");
-          $$renderer3.push(`<div><label class="text-xs t-muted block mb-1">Skills (${escape_html(agent.skills?.length ?? 0)})</label> <div class="max-h-32 overflow-y-auto space-y-0.5"><!--[-->`);
-          const each_array_3 = ensure_array_like(options.skills);
-          for (let $$index_3 = 0, $$length = each_array_3.length; $$index_3 < $$length; $$index_3++) {
-            let skill = each_array_3[$$index_3];
-            $$renderer3.push(`<label class="flex items-center gap-2 text-xs t-secondary cursor-pointer"><input type="checkbox"${attr("checked", agent.skills?.includes(skill), true)} class="rounded"/> ${escape_html(skill)}</label>`);
-          }
-          $$renderer3.push(`<!--]--> `);
-          if (options.skills.length === 0) {
-            $$renderer3.push("<!--[0-->");
-            $$renderer3.push(`<span class="text-xs t-muted">No skills available</span>`);
-          } else {
-            $$renderer3.push("<!--[-1-->");
-          }
-          $$renderer3.push(`<!--]--></div></div> <div><label class="text-xs t-muted block mb-1">MCP Servers (${escape_html(agent.mcp_servers?.length ?? 0)})</label> <div class="space-y-0.5"><!--[-->`);
-          const each_array_4 = ensure_array_like(options.mcp_servers);
-          for (let $$index_4 = 0, $$length = each_array_4.length; $$index_4 < $$length; $$index_4++) {
-            let server = each_array_4[$$index_4];
-            $$renderer3.push(`<label class="flex items-center gap-2 text-xs t-secondary cursor-pointer"><input type="checkbox"${attr("checked", agent.mcp_servers?.includes(server), true)} class="rounded"/> ${escape_html(server)}</label>`);
-          }
-          $$renderer3.push(`<!--]--> `);
-          if (options.mcp_servers.length === 0) {
-            $$renderer3.push("<!--[0-->");
-            $$renderer3.push(`<span class="text-xs t-muted">No MCP servers configured</span>`);
-          } else {
-            $$renderer3.push("<!--[-1-->");
-          }
-          $$renderer3.push(`<!--]--></div></div>`);
-        } else {
-          $$renderer3.push("<!--[-1-->");
-        }
-        $$renderer3.push(`<!--]-->`);
-      } else if (activeTab === "advanced") {
-        $$renderer3.push("<!--[3-->");
-        $$renderer3.push(`<div><label class="text-xs t-muted block mb-1">HITL — Require Approval</label> <button${attr_class(`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${"bg-gray-600"}`)}><span${attr_class(`inline-block h-3.5 w-3.5 rounded-full bg-white transition-transform ${"translate-x-0.5"}`)}></span></button> <p class="text-[10px] t-muted mt-1">Pause execution for human approval before this agent runs</p></div> `);
-        if (options) {
-          $$renderer3.push("<!--[0-->");
-          $$renderer3.push(`<div><label class="text-xs t-muted block mb-1">Output Channels (${escape_html(agent.output_channels?.length ?? 0)})</label> <div class="space-y-0.5"><!--[-->`);
-          const each_array_5 = ensure_array_like(options.channels);
-          for (let $$index_5 = 0, $$length = each_array_5.length; $$index_5 < $$length; $$index_5++) {
-            let channel = each_array_5[$$index_5];
-            $$renderer3.push(`<label class="flex items-center gap-2 text-xs t-secondary cursor-pointer"><input type="checkbox"${attr("checked", agent.output_channels?.includes(channel), true)} class="rounded"/> ${escape_html(channel)}</label>`);
-          }
-          $$renderer3.push(`<!--]--> `);
-          if (options.channels.length === 0) {
-            $$renderer3.push("<!--[0-->");
-            $$renderer3.push(`<span class="text-xs t-muted">No channels configured</span>`);
-          } else {
-            $$renderer3.push("<!--[-1-->");
-          }
-          $$renderer3.push(`<!--]--></div></div>`);
-        } else {
-          $$renderer3.push("<!--[-1-->");
-        }
-        $$renderer3.push(`<!--]--> <div><label class="text-xs t-muted block mb-1">Max Tokens</label> <input type="number"${attr("value", maxTokens)}${attr("min", 256)}${attr("max", 32768)} class="w-full surface-secondary border border-theme rounded-lg px-2 py-1.5 text-xs t-primary"/></div> <div><label class="text-xs t-muted block mb-1">Timeout (seconds)</label> <input type="number"${attr("value", timeoutS)}${attr("min", 10)}${attr("max", 600)} class="w-full surface-secondary border border-theme rounded-lg px-2 py-1.5 text-xs t-primary"/></div> <div class="pt-3 border-t border-theme"><button class="w-full bg-red-900/40 hover:bg-red-900/60 text-red-400 text-xs py-2 rounded-lg transition">Delete Agent</button></div>`);
-      } else if (activeTab === "stats") {
-        $$renderer3.push("<!--[4-->");
-        {
-          $$renderer3.push("<!--[-1-->");
-          $$renderer3.push(`<div class="text-xs t-muted text-center py-8">No stats available yet</div>`);
-        }
-        $$renderer3.push(`<!--]-->`);
-      } else {
-        $$renderer3.push("<!--[-1-->");
-      }
-      $$renderer3.push(`<!--]--></div></aside> `);
+      AgentConfigForm($$renderer3, { agent, options, activeTab, onupdate });
+      $$renderer3.push(`<!----></div></aside> `);
       {
         $$renderer3.push("<!--[-1-->");
       }
@@ -473,6 +524,7 @@ function AgentRunsTab($$renderer, $$props) {
   $$renderer.component(($$renderer2) => {
     let runs = [];
     let expandedRunId = null;
+    let runQuery = "";
     let totalRuns = derived(() => runs.length);
     let successRate = derived(() => totalRuns() > 0 ? (runs.filter((r) => r.status === "completed").length / totalRuns() * 100).toFixed(0) : "0");
     let avgDuration = derived(() => totalRuns() > 0 ? (runs.reduce((s, r) => s + r.duration_ms, 0) / totalRuns() / 1e3).toFixed(1) : "0");
@@ -499,7 +551,16 @@ function AgentRunsTab($$renderer, $$props) {
     });
     $$renderer2.push(`<!----> `);
     StatCard($$renderer2, { label: "Total Cost", value: `$${stringify(totalCost())}` });
-    $$renderer2.push(`<!----></div> `);
+    $$renderer2.push(`<!----></div> <div class="surface-base border border-theme rounded-xl p-4 space-y-3"><h3 class="text-xs font-semibold t-primary">Run Swarm Query</h3> <div class="flex gap-2"><textarea${attr("rows", 2)} placeholder="Enter a multi-step query to execute with the agent swarm..." class="flex-1 surface-secondary border border-theme rounded-lg px-3 py-2 text-xs t-primary resize-y">`);
+    const $$body = escape_html(runQuery);
+    if ($$body) {
+      $$renderer2.push(`${$$body}`);
+    }
+    $$renderer2.push(`</textarea> <button${attr("disabled", !runQuery.trim(), true)} class="self-end px-4 py-2 text-xs bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white rounded-lg transition whitespace-nowrap">${escape_html("Run (Ctrl+Enter)")}</button></div> `);
+    {
+      $$renderer2.push("<!--[-1-->");
+    }
+    $$renderer2.push(`<!--]--></div> `);
     if (runs.length === 0) {
       $$renderer2.push("<!--[0-->");
       $$renderer2.push(`<div class="text-sm t-muted text-center py-12">Loading runs...</div>`);
@@ -693,8 +754,9 @@ function _page($$renderer, $$props) {
         toast.error("Failed to update agent");
       }
     }
-    async function handleWizardApply(suggested) {
+    async function handleWizardApply(suggested, suggestion) {
       let created = 0;
+      const createdIds = /* @__PURE__ */ new Set();
       for (const agent of suggested) {
         if (!agent.id || !agent.role) continue;
         try {
@@ -712,6 +774,30 @@ function _page($$renderer, $$props) {
             output_channels: agent.output_channels ?? []
           });
           created++;
+          createdIds.add(agent.id);
+        } catch {
+        }
+      }
+      if (suggestion.worker_to_lead && Object.keys(suggestion.worker_to_lead).length > 0) {
+        try {
+          const agentsPayload = {};
+          for (const agent of suggested) {
+            if (agent.id && agent.level === 1 && createdIds.has(agent.id)) {
+              agentsPayload[agent.id] = {
+                level: 1,
+                can_spawn: (agent.can_spawn ?? []).filter((c) => createdIds.has(c))
+              };
+            }
+          }
+          const w2l = {};
+          for (const [worker, lead] of Object.entries(suggestion.worker_to_lead)) {
+            if (createdIds.has(lead)) {
+              w2l[worker] = lead;
+            }
+          }
+          if (Object.keys(agentsPayload).length > 0) {
+            await updateHierarchy({ agents: agentsPayload, worker_to_lead: w2l });
+          }
         } catch {
         }
       }

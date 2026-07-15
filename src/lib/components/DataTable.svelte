@@ -59,7 +59,3 @@
 		</tbody>
 	</table>
 </div>
-
-{#snippet cellContent(key: string, row: Record<string, any>)}
-	{row[key] ?? ''}
-{/snippet}

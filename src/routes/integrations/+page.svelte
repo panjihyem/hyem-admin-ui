@@ -2,12 +2,14 @@
 	import { onMount } from 'svelte';
 	import { getChannels, addChannel, deleteChannel, toggleChannel, testChannel } from '$lib/api';
 	import { getMCPServers, getMCPTools, toggleMCPServer } from '$lib/api';
-	import type { ChannelConfig, ChannelAddBody, MCPServer, MCPTool } from '$lib/api';
+	import { getSmartHomeStatus, testHAConnection, triggerHASync, toggleRealtimeSync, getGoogleDevices } from '$lib/api';
+	import type { ChannelConfig, ChannelAddBody, MCPServer, MCPTool, SmartHomeStatus, GoogleDevice } from '$lib/api';
 	import ChannelsList from '$lib/components/integrations/ChannelsList.svelte';
 	import AddChannelModal from '$lib/components/integrations/AddChannelModal.svelte';
 	import MCPServersPanel from '$lib/components/integrations/MCPServersPanel.svelte';
+	import SmartHomePanel from '$lib/components/integrations/SmartHomePanel.svelte';
 
-	let tab = $state<'channels' | 'mcp'>('channels');
+	let tab = $state<'channels' | 'mcp' | 'smarthome'>('channels');
 
 	// ── Channels state ──
 	let channels = $state<ChannelConfig[]>([]);
@@ -29,7 +31,15 @@
 	let mcpToast = $state('');
 	let mcpToastTimer: ReturnType<typeof setTimeout>;
 
-	onMount(() => { fetchChannels(); fetchMCP(); });
+	// ── Smart Home state ──
+	let smStatus = $state<SmartHomeStatus | null>(null);
+	let googleDevices = $state<GoogleDevice[]>([]);
+	let smLoading = $state(true);
+	let smError = $state('');
+	let smToast = $state('');
+	let smToastTimer: ReturnType<typeof setTimeout>;
+
+	onMount(() => { fetchChannels(); fetchMCP(); fetchSmartHome(); });
 
 	// ── Channel functions ──
 	async function fetchChannels() {
@@ -112,6 +122,49 @@
 		clearTimeout(mcpToastTimer);
 		mcpToastTimer = setTimeout(() => (mcpToast = ''), 4000);
 	}
+
+	// ── Smart Home functions ──
+	async function fetchSmartHome() {
+		smLoading = true; smError = '';
+		try {
+			const [statusData, devicesData] = await Promise.all([getSmartHomeStatus(), getGoogleDevices()]);
+			smStatus = statusData;
+			googleDevices = devicesData.devices;
+		} catch (e) {
+			smError = `Failed to load smart home data: ${e instanceof Error ? e.message : String(e)}`;
+		} finally { smLoading = false; }
+	}
+
+	async function handleTestHA() {
+		try {
+			const result = await testHAConnection();
+			showSMToast(result.status === 'ok' ? `Connected — ${result.message}` : `Error: ${result.error}`);
+			await fetchSmartHome();
+		} catch (e) { showSMToast(`Test failed: ${e instanceof Error ? e.message : String(e)}`); }
+	}
+
+	async function handleSync() {
+		try {
+			const result = await triggerHASync();
+			showSMToast(result.status === 'ok' ? `Synced ${result.entities} entities, ${result.edges} edges` : `Error: ${result.error}`);
+			await fetchSmartHome();
+		} catch (e) { showSMToast(`Sync failed: ${e instanceof Error ? e.message : String(e)}`); }
+	}
+
+	async function handleToggleRealtime() {
+		const newState = !(smStatus?.ha.sync_running ?? false);
+		try {
+			const result = await toggleRealtimeSync(newState);
+			showSMToast(result.status === 'ok' ? `Realtime sync ${result.running ? 'started' : 'stopped'}` : `Error: ${result.error}`);
+			await fetchSmartHome();
+		} catch (e) { showSMToast(`Toggle failed: ${e instanceof Error ? e.message : String(e)}`); }
+	}
+
+	function showSMToast(msg: string) {
+		smToast = msg;
+		clearTimeout(smToastTimer);
+		smToastTimer = setTimeout(() => (smToast = ''), 4000);
+	}
 </script>
 
 <svelte:head><title>Integrations — HYEM.AI Admin</title></svelte:head>
@@ -120,13 +173,13 @@
 	<div class="flex items-center justify-between">
 		<div>
 			<h2 class="text-2xl font-bold">Integrations</h2>
-			<p class="text-sm t-muted mt-1">Messaging channels · MCP servers</p>
+			<p class="text-sm t-muted mt-1">Messaging channels · MCP servers · Smart Home</p>
 		</div>
 	</div>
 
 	<!-- Tab Navigation -->
 	<div class="flex gap-1 surface-primary border border-theme rounded-xl p-1 w-fit">
-		{#each [['channels', '📡 Channels'], ['mcp', '🔌 MCP Servers']] as [key, label]}
+		{#each [['channels', '📡 Channels'], ['mcp', '🔌 MCP Servers'], ['smarthome', '🏠 Smart Home']] as [key, label]}
 			<button
 				onclick={() => (tab = key as typeof tab)}
 				class="py-2 px-5 rounded-lg text-sm font-medium transition {tab === key
@@ -150,7 +203,7 @@
 			onToggle={handleToggle}
 			onDelete={handleDelete}
 		/>
-	{:else}
+	{:else if tab === 'mcp'}
 		<MCPServersPanel
 			{servers}
 			{tools}
@@ -158,6 +211,17 @@
 			error={mcpError}
 			onRefresh={fetchMCP}
 			onToggle={handleMCPToggle}
+		/>
+	{:else if tab === 'smarthome'}
+		<SmartHomePanel
+			status={smStatus}
+			{googleDevices}
+			loading={smLoading}
+			error={smError}
+			onRefresh={fetchSmartHome}
+			onTestHA={handleTestHA}
+			onSync={handleSync}
+			onToggleRealtime={handleToggleRealtime}
 		/>
 	{/if}
 </div>
@@ -174,4 +238,7 @@
 {/if}
 {#if mcpToast}
 	<div class="fixed bottom-4 right-4 z-50 surface-secondary border border-theme rounded-xl px-4 py-3 text-sm t-primary shadow-xl">{mcpToast}</div>
+{/if}
+{#if smToast}
+	<div class="fixed bottom-4 right-4 z-50 surface-secondary border border-theme rounded-xl px-4 py-3 text-sm t-primary shadow-xl">{smToast}</div>
 {/if}

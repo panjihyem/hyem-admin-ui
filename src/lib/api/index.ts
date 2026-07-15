@@ -21,3 +21,4 @@ export * from './workflows';
 export * from './performance';
 export * from './system';
 export * from './agents';
+export * from './smarthome';

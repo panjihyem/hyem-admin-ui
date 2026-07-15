@@ -20,16 +20,16 @@
 
 	const nodeTypes = { agentNode: AgentNode };
 
-	function handleNodeDragStop(_event: CustomEvent | any, node: AgentFlowNode) {
-		if (!onreparent || node.data.level !== 2) return;
+	function handleNodeDragStop({ targetNode }: { targetNode: AgentFlowNode | null; nodes: AgentFlowNode[]; event: MouseEvent | TouchEvent }) {
+		if (!onreparent || !targetNode || targetNode.data.level !== 2) return;
 
 		const leads = nodes.filter((n) => n.data.level === 1);
 		let closestLead: AgentFlowNode | null = null;
 		let closestDist = Infinity;
 
 		for (const lead of leads) {
-			const dx = node.position.x - lead.position.x;
-			const dy = node.position.y - lead.position.y;
+			const dx = targetNode.position.x - lead.position.x;
+			const dy = targetNode.position.y - lead.position.y;
 			const dist = Math.sqrt(dx * dx + dy * dy);
 			if (dist < closestDist) {
 				closestDist = dist;
@@ -41,11 +41,11 @@
 
 		// Check if already parented to this lead
 		const alreadyParented = edges.some(
-			(e) => e.source === closestLead!.id && e.target === node.id
+			(e) => e.source === closestLead!.id && e.target === targetNode.id
 		);
 		if (alreadyParented) return;
 
-		onreparent(node.id, closestLead.id);
+		onreparent(targetNode.id, closestLead.id);
 	}
 </script>
 

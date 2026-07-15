@@ -246,8 +246,12 @@ function _page($$renderer, $$props) {
           $$renderer5.push(`<title>Integrations — HYEM.AI Admin</title>`);
         });
       });
-      $$renderer3.push(`<div class="space-y-6"><div class="flex items-center justify-between"><div><h2 class="text-2xl font-bold">Integrations</h2> <p class="text-sm t-muted mt-1">Messaging channels · MCP servers</p></div></div> <div class="flex gap-1 surface-primary border border-theme rounded-xl p-1 w-fit"><!--[-->`);
-      const each_array = ensure_array_like([["channels", "📡 Channels"], ["mcp", "🔌 MCP Servers"]]);
+      $$renderer3.push(`<div class="space-y-6"><div class="flex items-center justify-between"><div><h2 class="text-2xl font-bold">Integrations</h2> <p class="text-sm t-muted mt-1">Messaging channels · MCP servers · Smart Home</p></div></div> <div class="flex gap-1 surface-primary border border-theme rounded-xl p-1 w-fit"><!--[-->`);
+      const each_array = ensure_array_like([
+        ["channels", "📡 Channels"],
+        ["mcp", "🔌 MCP Servers"],
+        ["smarthome", "🏠 Smart Home"]
+      ]);
       for (let $$index = 0, $$length = each_array.length; $$index < $$length; $$index++) {
         let [key, label] = each_array[$$index];
         $$renderer3.push(`<button${attr_class(`py-2 px-5 rounded-lg text-sm font-medium transition ${tab === key ? "bg-blue-600 t-primary" : "t-secondary hover:t-primary hover:surface-secondary"}`)}>${escape_html(label)}</button>`);
@@ -282,6 +286,10 @@ function _page($$renderer, $$props) {
         $$renderer3.push("<!--[0-->");
         $$renderer3.push(`<div class="fixed bottom-4 right-4 z-50 surface-secondary border border-theme rounded-xl px-4 py-3 text-sm t-primary shadow-xl">${escape_html(channelToast)}</div>`);
       } else {
+        $$renderer3.push("<!--[-1-->");
+      }
+      $$renderer3.push(`<!--]--> `);
+      {
         $$renderer3.push("<!--[-1-->");
       }
       $$renderer3.push(`<!--]--> `);

@@ -46,6 +46,7 @@ declare module '$env/static/private' {
 	export const BMAD_API_KEY: string;
 	export const LOGONSERVER: string;
 	export const COMMONPROGRAMFILES: string;
+	export const CLOUDFLARE_API_TOKEN: string;
 	export const USERDOMAIN_ROAMINGPROFILE: string;
 	export const CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS: string;
 	export const DriverData: string;
@@ -106,7 +107,6 @@ declare module '$env/static/private' {
 	export const WT_SESSION: string;
 	export const ZEROCLAW_PROVIDER_TIMEOUT_SECS: string;
 	export const ZES_ENABLE_SYSMAN: string;
-	export const _: string;
 	export const SVELTEKIT_FORK: string;
 }
 
@@ -202,6 +202,7 @@ declare module '$env/dynamic/private' {
 		BMAD_API_KEY: string;
 		LOGONSERVER: string;
 		COMMONPROGRAMFILES: string;
+		CLOUDFLARE_API_TOKEN: string;
 		USERDOMAIN_ROAMINGPROFILE: string;
 		CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS: string;
 		DriverData: string;
@@ -262,7 +263,6 @@ declare module '$env/dynamic/private' {
 		WT_SESSION: string;
 		ZEROCLAW_PROVIDER_TIMEOUT_SECS: string;
 		ZES_ENABLE_SYSMAN: string;
-		_: string;
 		SVELTEKIT_FORK: string;
 		[key: `PUBLIC_${string}`]: undefined;
 		[key: `${string}`]: string | undefined;

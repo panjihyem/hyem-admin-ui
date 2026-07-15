@@ -1,0 +1,1 @@
+import"../chunks/Bzak7iHL.js";import"../chunks/BT_0O3Ud.js";import{p as a,o as t,b as p}from"../chunks/C0OZxIIF.js";import{i as r}from"../chunks/DRkhKjzz.js";import{g as s,b as e}from"../chunks/DvXGWBXQ.js";function u(i,o){a(o,!1),t(()=>{s(`${e}/dashboard`,{replaceState:!0})}),r(),p()}export{u as component};

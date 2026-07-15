@@ -34,7 +34,7 @@
   let pathResult = $state<{ found: boolean; path: Array<{ source: string; predicate: string; target: string }>; hop_count?: number; error?: string } | null>(null);
   let pathLoading = $state(false);
 
-  let graphRef: { fitView: () => void; runLayout: (n: string) => void; centerOnNode: (id: string) => void } | null = null;
+  let graphRef = $state<{ fitView: () => void; runLayout: (n: string) => void; centerOnNode: (id: string) => void } | null>(null);
 
   // ── Load graph data ─────────────────────────────────────────────────────────
   async function loadGraph() {
